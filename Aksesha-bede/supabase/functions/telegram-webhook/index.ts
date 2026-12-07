@@ -793,7 +793,7 @@ async function showReferral(
     throw new Error("Could not load referral count.");
   }
 
-  const inviteLink = `https://t.me/Axseshbot?start=${profile.referral_code}`;
+  const inviteLink = `https://t.me/Akseshabedebot?start=${profile.referral_code}`;
   const shareUrl = `https://t.me/share/url?url=${
     encodeURIComponent(inviteLink)
   }&text=${encodeURIComponent("اپ عکسش بده را ببین!")}`;

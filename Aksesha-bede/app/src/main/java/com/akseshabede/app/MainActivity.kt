@@ -78,7 +78,7 @@ import kotlinx.coroutines.launch
 private const val PREFERENCES_NAME = "aksesha_bede"
 private const val LAST_IMAGE_KEY = "last_image_index"
 private const val SAVED_IMAGE_KEY = "saved_image_index"
-private const val TELEGRAM_BOT_URL = "https://t.me/Axseshbot"
+private const val TELEGRAM_BOT_URL = "https://t.me/Akseshabedebot"
 private const val STORY_DURATION_MILLIS = 5_000
 
 internal enum class SubscriptionCodeStatus {

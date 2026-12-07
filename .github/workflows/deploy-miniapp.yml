@@ -1,0 +1,62 @@
+name: Deploy Telegram Mini App
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "Aksesha-bede/miniapp/**"
+      - ".github/workflows/deploy-miniapp.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: Aksesha-bede/miniapp/package-lock.json
+
+      - name: Verify public Supabase build variables
+        run: |
+          test -n "$SUPABASE_URL" || { echo "Set the SUPABASE_URL repository variable." >&2; exit 1; }
+          test -n "$SUPABASE_PUBLISHABLE_KEY" || { echo "Set the SUPABASE_PUBLISHABLE_KEY repository variable." >&2; exit 1; }
+
+      - name: Install dependencies
+        run: npm ci --prefix Aksesha-bede/miniapp
+
+      - name: Build Mini App
+        run: npm run build --prefix Aksesha-bede/miniapp
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: Aksesha-bede/miniapp/dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

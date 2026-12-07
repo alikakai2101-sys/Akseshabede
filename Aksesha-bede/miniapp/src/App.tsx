@@ -42,7 +42,7 @@ declare global {
   }
 }
 
-const BOT_URL = 'https://t.me/Axseshbot'
+const BOT_URL = 'https://t.me/Akseshabedebot'
 
 const galleryPhotos = [
   { file: 'file_0000000023f0820a899045a4abc48da7.webp', title: 'نورهای نئونی', description: 'پوستر معرفی با نورهای صورتی و بنفش' },

@@ -15,11 +15,11 @@
 
 مواردی که پیش از انتشار مقصد جدید باید تعیین تکلیف شوند:
 
-1. **دو فایل MCP فعلی JSON معتبر نیستند:** [`.vscode/mcp.json`](./.vscode/mcp.json) و [`.copilot/mcp-config.json`](./.copilot/mcp-config.json). هر دو در این محیط parse نمی‌شوند؛ اتصال MCP با این وضعیت بارگذاری نمی‌شود. آن‌ها را بدون بررسی و اصلاح به مخزن مقصد کپی نکنید.
-2. **تابع راه‌اندازی ربات پیش از استفاده نیاز به اصلاح دسترسی دارد:** [تنظیم محلی Supabase](./supabase/config.jsonc#L17) برای gateway مقدار `verify_jwt=true` می‌گذارد، ولی [تابع `telegram-entrypoint-setup`](./supabase/functions/telegram-entrypoint-setup/index.ts#L36) با `auth: "none"` اجرا می‌شود و شناسهٔ مدیر Telegram مجاز را در کد کنترل نمی‌کند. این دو لایه را با هم هماهنگ کنید؛ وجود JWT معتبر به‌تنهایی مدیر بودن را ثابت نمی‌کند. تابع در هر اجرا webhook و منوی Bot را بازنویسی می‌کند، پس تا افزودن و آزمودن مجوز صریح مدیر آن را deploy یا اجرا نکنید.
-3. **تنظیم seed محلی به فایل ناموجود اشاره می‌کند:** [پیکربندی Supabase](./supabase/config.jsonc) فایل `supabase/seed.sql` را فعال کرده، ولی این فایل در مخزن موجود نیست. راه‌اندازی یا بازنشانی محلی را در مقصد با دستورهای غیرمخرب بررسی کنید.
-4. **تابع عمومی `miniapp` با دسترسی سروری روی Storage می‌نویسد:** [تابع `miniapp`](./supabase/functions/miniapp/index.ts#L88) بدون احراز هویت برنامه‌ای کار می‌کند، در صورت نیاز با دسترسی ادمین bucket عمومی می‌سازد و HTML بارگذاری می‌کند، سپس به GitHub Pages هدایت می‌کند. مسیر Mini App اصلی هم‌اکنون در کد به GitHub Pages اشاره می‌کند؛ پیش از انتقال تصمیم بگیرید این تابع قدیمی لازم است یا نه.
-5. **انتشار GitHub Pages خودکار پیکربندی نشده است:** در مخزن فعلی workflow قابل‌ردیابی برای build/deploy پیدا نشد. انتقال کد به مخزن جدید به‌تنهایی سایت را منتشر نمی‌کند.
+1. **MCP اصلاح شده، ولی OAuth بررسی نشده است:** [`.vscode/mcp.json`](./.vscode/mcp.json) و [`.copilot/mcp-config.json`](./.copilot/mcp-config.json) اکنون JSON معتبرند و از Project Ref تنظیم‌شده در فایل کاربر استفاده می‌کنند. پیش از OAuth مقصد را تأیید کنید؛ اتصال MCP می‌تواند دسترسی نوشتن داشته باشد.
+2. **تابع راه‌اندازی ربات اکنون مدیر فعال را بررسی می‌کند:** [تنظیم محلی Supabase](./supabase/config.jsonc) برای این تابع `verify_jwt=false` دارد تا احراز هویت `publishable` در handler انجام شود. [تابع `telegram-entrypoint-setup`](./supabase/functions/telegram-entrypoint-setup/index.ts) امضای `initData` تلگرام و فعال‌بودن شناسه در `telegram_admins` را بررسی می‌کند. هر اجرا همچنان webhook و منوی ربات را تغییر می‌دهد؛ فقط پس از ثبت مدیر، تنظیم Secrets مقصد و تأیید URLها آن را اجرا کنید.
+3. **Seed ناموجود غیرفعال شده است:** [پیکربندی Supabase](./supabase/config.jsonc) دیگر به `supabase/seed.sql` ارجاع نمی‌دهد؛ پلن‌های اولیه در migration ثبت شده‌اند.
+4. **تابع عمومی `miniapp` با دسترسی سروری روی Storage می‌نویسد:** [تابع `miniapp`](./supabase/functions/miniapp/index.ts#L88) بدون احراز هویت برنامه‌ای کار می‌کند، در صورت نیاز با دسترسی ادمین bucket عمومی می‌سازد و HTML بارگذاری می‌کند، سپس به GitHub Pages هدایت می‌کند. این تابع قدیمی است و برای Mini App جدید لازم نیست deploy شود.
+5. **workflow انتشار Pages اضافه شده است:** [workflow](../.github/workflows/deploy-miniapp.yml) پروژه را از `Aksesha-bede/miniapp` می‌سازد و منتشر می‌کند. Pages مخزن هنوز فعال نیست؛ باید Source را روی GitHub Actions بگذارید و دو Repository Variable عمومی را تنظیم کنید.
 6. **نسخهٔ محلی هنوز در GitHub قرار نگرفته است:** شاخهٔ این محیط یک commit جلوتر از upstream دیده شد. اگر از GitHub دانلود می‌کنید، اول مطمئن شوید commit شامل این راهنما و تنظیمات موردنیاز واقعاً push شده است؛ اگر از workspace خروجی می‌گیرید، `.env` و فایل‌های محلی/ساخت را حذف کنید.
 
 ## نتیجهٔ بازبینی کد و آزمون‌ها
@@ -31,7 +31,7 @@
 - `supabase test db` روی stack محلی: ۴۹ تست pgTAP در دو فایل موفق. این تست‌ها روی production اجرا نشده‌اند.
 - `./gradlew testDebugUnitTest`: در این محیط شروع نشد؛ JVM موجود نسخهٔ `25.0.5.0.2` است و Kotlin plugin پروژه نتوانست آن را parse کند. Android SDK هم در محیط تنظیم/نصب‌شده نبود. برای نتیجهٔ واقعی، JDK 17 و Android SDK 35 لازم است؛ این شکست به‌تنهایی ایراد اپ را ثابت نمی‌کند.
 - تست‌های Deno ابتدا یک ناسازگاری نوع `Uint8Array`/`BufferSource` را در اعتبارسنجی HMAC نشان دادند. helper اکنون ورودی را به `ArrayBuffer` مستقل کپی می‌کند؛ تست‌های Deno و type-check بعد از اصلاح موفق شدند و منطق امضای تلگرام عوض نشده است.
-- دسترسی مدیریت Supabase، webhook زندهٔ Telegram، Secrets میزبانی‌شده و deploy production در این بررسی آزموده نشدند. تابع setup همچنان تا اصلاح مجوز مدیر مانع انتشار امن است.
+- دسترسی مدیریت Supabase، webhook زندهٔ Telegram، Secrets میزبانی‌شده و deploy production در این بررسی آزموده نشدند. اصلاحات پیکربندی محلی به معنی اتصال یا آماده‌بودن سرویس میزبانی‌شده نیستند.
 
 برای تکرار آزمون‌ها روی محیط محلی:
 
@@ -77,7 +77,7 @@ ZIP تحویلی شامل snapshot کامل سورس فعلی، فایل‌ها�
 - نام و برند فارسی **«عکسش بده»**، متن‌ها و زبان فارسی/راست‌به‌چپ، ظاهر صفحات، تصاویر و گالری؛
 - شناسهٔ اپ اندروید `com.akseshabede.app`؛ تغییر آن می‌تواند نصب به‌روزرسانی را از نصب فعلی جدا کند؛
 - قالب کد فعال‌سازی، اعتبارسنجی یک‌بارمصرف سمت سرور و مسیرهای واقعی خرید/رسید/مدیریت؛
-- نام فعلی ربات `@Axseshbot`، اگر هدف حفظ همان ربات باشد؛
+- username ربات مقصدی که مالک برای اتصال جدید انتخاب می‌کند؛ در انتقال به Bot تازه باید لینک‌های وابسته به Bot قبلی هم به‌روز شوند؛
 - ساختار migrationها، RLS و کنترل‌های سمت سرور. هیچ جدول، تابع یا policy را برای «تمیزکاری» حذف یا سهل‌گیرانه نکنید.
 
 **ایمیل یا حساب GitHub مالک، تنظیم داخل اپ نیست.** عوض شدن صاحب مخزن فقط owner/repository URL و دسترسی GitHub Pages/Actions را عوض می‌کند؛ نیازی نیست متن‌ها، package name یا حساب کاربری جدیدی در اپ بسازید.
@@ -90,7 +90,7 @@ ZIP تحویلی شامل snapshot کامل سورس فعلی، فایل‌ها�
 | Publishable key پروژهٔ جدید | `.env` محلی | عمومی است و برای build اپ/Mini App استفاده می‌شود؛ جایگزین کلید پروژهٔ جدید شود. |
 | Bot token و webhook secret تازه | Supabase Edge Function Secrets | فقط سمت سرور؛ در `.env` عمومی، کد، APK، Vite یا prompt قرار نگیرد. |
 | کلید رمزنگاری تازهٔ کد | Supabase Edge Function Secrets | مقدار تصادفی Base64 با ۳۲ بایت دادهٔ رمزنگاری‌شده؛ سفارش‌های pending با کلید قبلی را اول تعیین‌تکلیف کنید. |
-| نام کاربری ربات، اگر واقعاً عوض شود | لینک‌های سخت‌کدشدهٔ اپ، وب، webhook، راهنما و دعوت | ایجاد Bot جدید username را عوض می‌کند؛ برای حفظ `@Axseshbot` همان Bot را نگه دارید/با مالک فعلی دسترسی‌اش را منتقل و token همان Bot را تازه کنید. تغییر token به‌تنهایی نام ربات را عوض نمی‌کند. |
+| نام کاربری ربات جدید | لینک‌های سخت‌کدشدهٔ اپ، وب، webhook، راهنما و دعوت | username عمومی Bot جدید را در تمام مصرف‌کننده‌ها هماهنگ کنید؛ token به‌تنهایی username را عوض نمی‌کند. |
 | GitHub Pages URL جدید | تنظیم Pages و نقاط hardcodeشدهٔ داخل کد | فقط URL مقصد تغییر کند؛ متن‌ها و رفتار لینک‌ها حفظ شوند. |
 | مدیران و تنظیم پرداخت مقصد | دیتابیس مقصد، با مجوز محدود | شناسهٔ مدیر و اطلاعات کارت را جداگانه در مقصد ثبت کنید؛ این داده‌ها با migration یا Git منتقل نمی‌شوند. |
 | GitHub Actions secret، فقط اگر workflow deploy اضافه شد | GitHub → Settings → Secrets and variables → Actions | توکن محدود و مخصوص deploy؛ در مخزن/چت قرار نگیرد. در مخزن فعلی workflow وجود ندارد. |
@@ -130,7 +130,7 @@ SUPABASE_PUBLISHABLE_KEY=<NEW_PROJECT_PUBLISHABLE_KEY>
    supabase db push --remote
    ```
 
-   اگر CLI رمز دیتابیس خواست، آن را فقط در prompt امن محلی وارد کنید، نه در چت یا command arguments. `supabase/seed.sql` در مخزن وجود ندارد؛ از `--include-seed` استفاده نکنید و `db reset` را روی production اجرا نکنید. migrationهای این شاخه با migrationهای PR شمارهٔ ۳ یکی نیستند. [مستند رسمی migrationها](https://supabase.com/docs/guides/deployment/database-migrations).
+   اگر CLI رمز دیتابیس خواست، آن را فقط در prompt امن محلی وارد کنید، نه در چت یا command arguments. Seed غیرفعال است و migrationهای این شاخه با migrationهای PR شمارهٔ ۳ یکی نیستند؛ `db reset` را روی production اجرا نکنید. [مستند رسمی migrationها](https://supabase.com/docs/guides/deployment/database-migrations).
 6. **Edge Functionها را به‌صورت انتخابی deploy کنید.** ابتدا Secrets مقصد را تنظیم کنید و کد را بررسی کنید؛ همهٔ functionها را کورکورانه deploy نکنید. مسیرهای اصلی موجود در سورس را فقط پس از تطبیق migrationها deploy کنید:
 
    ```bash
@@ -139,8 +139,8 @@ SUPABASE_PUBLISHABLE_KEY=<NEW_PROJECT_PUBLISHABLE_KEY>
    supabase functions deploy admin-dashboard
    ```
 
-   `telegram-entrypoint-setup` را تا اضافه‌شدن مجوز مدیر در خود تابع deploy/اجرا نکنید. `miniapp` را فقط اگر بعد از بررسی مشخص شد واقعاً مصرف می‌شود deploy کنید. [مستند رسمی deploy تابع‌ها](https://supabase.com/docs/guides/functions/deploy).
-7. **ربات را وصل کنید.** تصمیم بگیرید همان `@Axseshbot` حفظ می‌شود یا Bot جدید می‌سازید. Token را از مالک Bot در Telegram/BotFather به‌صورت امن بگیرید و فقط در Supabase Secrets قرار دهید. webhook secret تازه باید همان مقداری باشد که هنگام setWebhook استفاده می‌شود. پیش از اجرای `telegram-entrypoint-setup` احراز هویت مدیر را در خود تابع بررسی کنید؛ config محلی به‌تنهایی سطح دسترسی deploy واقعی را ثابت نمی‌کند.
+   `telegram-entrypoint-setup` اکنون امضای تلگرام و مدیر فعال را بررسی می‌کند؛ با این حال فقط پس از افزودن مدیر، تنظیم Secrets و بازبینی URL وبهوک و Mini App آن را اجرا کنید. `miniapp` را فقط اگر بعد از بررسی مشخص شد واقعاً مصرف می‌شود deploy کنید. [مستند رسمی deploy تابع‌ها](https://supabase.com/docs/guides/functions/deploy).
+7. **ربات را وصل کنید.** برای Bot جدید username و Token را از BotFather بگیرید. Token را فقط در Supabase Secrets قرار دهید؛ webhook secret تازه باید با قاعدهٔ Telegram سازگار باشد و همان مقداری باشد که تابع setup برای `setWebhook` استفاده می‌کند. شناسهٔ عددی مالک را ابتدا به‌عنوان مدیر فعال در دیتابیس مقصد ثبت کنید.
 8. **مدیر و فروش را برای مقصد تعریف کنید.** شناسهٔ Telegram مدیر مجاز، تنظیمات پرداخت و پلن‌های فعال را از Dashboard/روش مدیریتی مورد تأیید وارد کنید. برای staging از حساب آزمایشی و رسید/سفارش آزمایشی استفاده کنید؛ پرداخت واقعی و اطلاعات مشتریان قدیمی را برای تست کپی نکنید.
 9. **GitHub Pages را تنظیم کنید.** در repo جدید Pages را فعال کنید. `miniapp/vite.config.ts` از `base: './'` استفاده می‌کند، اما در repo فعلی workflow build/deploy وجود ندارد؛ یا Pages source را آگاهانه تنظیم کنید یا workflow بسازید که Mini App را build و `miniapp/dist` را منتشر کند. در پلن GitHub Free ممکن است repo برای Pages عمومی لازم باشد؛ visibility و شرایط حساب مقصد را بررسی کنید. [راهنمای رسمی GitHub Pages](https://docs.github.com/pages/getting-started-with-github-pages/creating-a-github-pages-site).
 10. **URLها را هماهنگ کنید.** owner/repo مقصد Pages و username واقعی Bot را در همهٔ نقاط زیر یکسان کنید. ابتدا با `rg` جست‌وجو کنید و بعد فقط مقدار URL/username را تغییر دهید؛ تغییر متن‌های فارسی، تصاویر، دکمه‌ها یا مسیرهای محصول مجاز نیست.
@@ -170,7 +170,7 @@ SUPABASE_PUBLISHABLE_KEY=<NEW_PROJECT_PUBLISHABLE_KEY>
 >
 > URL و publishable key جدید را فقط از `.env` محلی یا تنظیمات امن build بخوان. Bot token، webhook secret، Supabase secret/service-role key، رمز دیتابیس، GitHub token و کلید رمزنگاری را چاپ نکن، در کد/README/Actions artifact قرار نده و از من در چت نخواه؛ فقط نام Secretهای لازم و محل امن ورودشان را بگو. هیچ دادهٔ تولیدی یا شمارهٔ کارت را از محیط قدیمی کپی نکن.
 >
-> ربات رسمی باید `@Axseshbot` بماند مگر اینکه مالک صریحاً username دیگری اعلام کند. اگر username واقعاً عوض شد، فقط لینک‌ها و URLهای مرتبط را با حفظ تمام متن‌ها و رفتار UI به‌روز کن. GitHub Pages مقصد جدید را در تنظیم منوی Bot و fallbackهای وب هماهنگ کن. برای `telegram-entrypoint-setup` احراز هویت و بررسی مدیر مجاز را در خود تابع بررسی کن؛ `verify_jwt` به‌تنهایی authorization مدیر نیست. migrationها را فقط روی staging خالی اعمال کن و seed ناموجود `supabase/seed.sql` را در نظر بگیر.
+> username ربات جدید و URL صفحهٔ Mini App را فقط از مالک بگیر و همهٔ لینک‌های وابسته را هماهنگ کن؛ نام برند، متن‌های فارسی و رفتار UI را تغییر نده. تابع `telegram-entrypoint-setup` امضای `initData` و مدیر فعال را بررسی می‌کند؛ صرف `verify_jwt` مجوز مدیر نیست. migrationها را فقط روی staging خالی اعمال کن؛ seed غیرفعال است.
 >
 > Pages در repo فعلی workflow deploy ندارد؛ پیش از انتشار workflow یا publishing source را صریحاً تنظیم و build را از `miniapp/` به `miniapp/dist` انجام بده. هیچ deploy به production، reset دیتابیس، تغییر داده، revoke کلید یا اجرای webhook setup انجام نده مگر مالک همان اقدام را جداگانه تأیید کند. در پایان lint/build Mini App، `deno test` و `deno check` برای functionها، `supabase test db` فقط روی local و `./gradlew testDebugUnitTest` با JDK 17 و Android SDK 35 را اجرا کن؛ اگر ابزاری در دسترس نبود، آن را دقیق گزارش کن و نتیجه را موفق جا نزن. diff را بررسی کن و فهرست دقیق فایل‌های تغییرکرده، متغیرهای لازم (فقط نام‌ها)، آزمون‌ها و مواردی که مالک باید خودش در Dashboard انجام دهد گزارش کن.
 
@@ -187,7 +187,7 @@ SUPABASE_PUBLISHABLE_KEY=<NEW_PROJECT_PUBLISHABLE_KEY>
 
 شاخهٔ کاری `pr/alikakai208-commits/2` روی commit محلی `d8d1026` است و در زمان بررسی یک commit از `origin/copilot/admin-dashboard` جلوتر بود؛ commit محلی هنوز لزوماً در GitHub قابل دانلود نیست. تغییرات این نوبت در راهنما و helper/test اعتبارسنجی HMAC است؛ تغییر کد فقط برای type-check و بدون تغییر رفتار محصول بود. پیش از انتقال، `git status` و commit/branch مقصد را بررسی کنید تا فایل‌های محلی یا commit موردنظر جا نمانند.
 
-تغییر مهم تنظیمات: `verify_jwt` برای `telegram-entrypoint-setup` از `false` به `true` رفته است. این کار یک لایهٔ ورودی اضافه می‌کند، اما جای بررسی مدیر مجاز را در منطق برنامه نمی‌گیرد.
+اصلاحات محیطی در ۷ دسامبر ۲۰۲۶: تنظیم‌های MCP با Project Ref انتخاب‌شده در فایل کاربر معتبر شدند؛ Seed ناموجود غیرفعال شد؛ تابع setup با `auth: "publishable"`، `initData` تازه و امضاشدهٔ تلگرام، و lookup مدیر فعال محدود شد. مقدار `verify_jwt=false` در CLI لازم است تا درخواست publishable قبل از رسیدن به handler با الزام JWT رد نشود. این تغییرها هنوز روی پروژهٔ میزبانی‌شده deploy یا آزمایش نشده‌اند.
 
 تغییر مهم تابع setup: قبلاً وضعیت ثبت‌شدهٔ setup خوانده می‌شد و برخی درخواست‌ها زودتر برمی‌گشتند؛ نسخهٔ فعلی هر بار `getMe`، `setWebhook` و `setChatMenuButton` را اجرا می‌کند. آن را اسکریپت بی‌خطرِ تکرارپذیر فرض نکنید؛ هر اجرا روی تنظیم فعال ربات اثر دارد.
 
@@ -199,7 +199,7 @@ SUPABASE_PUBLISHABLE_KEY=<NEW_PROJECT_PUBLISHABLE_KEY>
 - `SUPABASE_URL`، `SUPABASE_PUBLISHABLE_KEY`، `SUPABASE_SECRET_KEY`، `SUPABASE_JWKS_URL`
 - `TELEGRAM_BOT_TOKEN` و `TELEGRAM_WEBHOOK_SECRET`
 
-`.env` فعلی را به مخزن، گزارش، چت، artifact عمومی یا build وب منتقل نکنید. در بررسی قبلی، توکن موجود در `.env` متعلق به `@Akseshabedebot` تشخیص داده شد، نه Bot رسمی `@Axseshbot`؛ آن را برای Bot رسمی استفاده نکنید. `TELEGRAM_CODE_ENCRYPTION_KEY` در `.env` محلی نبود و وضعیت آن در Secrets میزبانی‌شده نامعلوم است. توکن‌های GitHub باید در صورت نیاز به‌صورت Secret محدودالصلاحیتِ مخزن مقصد ساخته شوند؛ کلید Supabase محرمانه و توکن Bot فقط در محیط سرور/Secrets باشند. کلید publishable برای کلاینت عمومی است و نباید با کلید محرمانه اشتباه شود.
+`.env` فعلی را به مخزن، گزارش، چت، artifact عمومی یا build وب منتقل نکنید. فایل `.env` موجود در workspace در این مرحله بازخوانی نشده و نباید وجود یا صحت هیچ توکنی از روی آن فرض شود؛ Bot token مقصد را فقط در Supabase Secrets ثبت کنید. `TELEGRAM_CODE_ENCRYPTION_KEY` نیز فقط در Secrets مقصد نگه‌داری شود. توکن‌های GitHub باید در صورت نیاز به‌صورت Secret محدودالصلاحیتِ مخزن مقصد ساخته شوند؛ کلید publishable برای کلاینت عمومی است و نباید با کلید محرمانه اشتباه شود.
 
 ساخت اندروید در [پیکربندی Gradle اپ](./app/build.gradle.kts) فقط `SUPABASE_URL` و `SUPABASE_PUBLISHABLE_KEY` را از `.env` می‌خواند و آن دو را در `BuildConfig` قرار می‌دهد. Vite نیز در [تنظیم Mini App](./miniapp/vite.config.ts) فقط URL و publishable key را به bundle می‌دهد. این جداسازی در وضعیت فعلی درست است؛ هنگام افزودن متغیرهای build جدید، هیچ Secret را با پیشوند `VITE_` یا در `BuildConfig` قرار ندهید.
 
@@ -211,8 +211,8 @@ SUPABASE_PUBLISHABLE_KEY=<NEW_PROJECT_PUBLISHABLE_KEY>
 | Mini App → `admin-dashboard` | همان میزبان Supabase، مسیر `/functions/v1/admin-dashboard` | `initData` امضاشدهٔ Telegram و publishable key؛ بررسی مدیر در سمت سرور | Bot token مقصد، مدیران ثبت‌شده و URL/کلید عمومی جدید |
 | Telegram → `telegram-webhook` | `{SUPABASE_URL}/functions/v1/telegram-webhook` | POST و سرآیند `x-telegram-bot-api-secret-token` | ثبت webhook مجدد با Bot token و secret تازه |
 | تابع setup → Telegram Bot API | `https://api.telegram.org/bot…` | Bot token سروری؛ متدهای `getMe`، `setWebhook`، `setChatMenuButton` | اجرا فقط با مجوز کافی؛ webhook/menu را روی ربات تغییر می‌دهد |
-| Mini App → GitHub Pages | `https://alikakaii194-rgb.github.io/Aksesha-bede/` | محتوای عمومی | URL پروژه/مالک/مخزن جدید و تنظیم Pages |
-| دکمه‌های اپ و وب → ربات | `https://t.me/Axseshbot` | لینک عمومی و payload مسیرهایی مانند `plans`، `orders`، `edit` | نام ربات جدید باید در تمام مصرف‌کننده‌ها عوض شود |
+| Mini App → GitHub Pages | `https://alikakaii2101-sys.github.io/Akseshabede/` | محتوای عمومی | فعال‌سازی Pages در مخزن و تنظیم دو Repository Variable |
+| دکمه‌های اپ و وب → ربات | `https://t.me/Akseshabedebot` | لینک عمومی و payload مسیرهایی مانند `plans`، `orders`، `edit` | username ارائه‌شده برای Bot جدید در مصرف‌کننده‌های شناخته‌شده ثبت شده است |
 | Mini App → Telegram Web App SDK | `https://telegram.org/js/telegram-web-app.js` | اسکریپت SDK رسمی در مرورگر | اتصال خارجیِ لازم برای قابلیت‌های Telegram |
 | ابزار توسعه → Supabase MCP | `https://mcp.supabase.com/mcp` با `project_ref` در query | OAuth/دسترسی MCP؛ فایل مخزن توکن OAuth ندارد | project ref جدید و scope حداقلی؛ ابتدا JSON دو فایل درست شود |
 
@@ -230,7 +230,7 @@ SUPABASE_PUBLISHABLE_KEY=<NEW_PROJECT_PUBLISHABLE_KEY>
 
 ### Mini App و پنل مدیر
 
-- [`miniapp/src/App.tsx`](./miniapp/src/App.tsx): محتوای عمومی، گالری ۱۵ تصویر و مسیرهای ثابت `plans`، `edit`، `club`، `invite` و `guide` را به `@Axseshbot` می‌فرستد. `club` placeholder است. کلید/API مستقیم در این فایل نیست.
+- [`miniapp/src/App.tsx`](./miniapp/src/App.tsx): محتوای عمومی، گالری ۱۵ تصویر و مسیرهای ثابت `plans`، `edit`، `club`، `invite` و `guide` را به `@Akseshabedebot` می‌فرستد. `club` placeholder است. کلید/API مستقیم در این فایل نیست.
 - [`miniapp/src/AdminPanel.tsx`](./miniapp/src/AdminPanel.tsx): فقط با `?admin=1` نمایش داده می‌شود. درخواست‌ها `initData` را به `admin-dashboard` می‌فرستند. URL و کلید از env build می‌آیند؛ UI نقش مجوزدهی ندارد و فقط سرور باید آن را اعمال کند.
 - [`admin-dashboard/index.ts`](./supabase/functions/admin-dashboard/index.ts#L14): POST را می‌پذیرد، `initData` را سمت سرور اعتبارسنجی می‌کند، مدیر فعال را در `telegram_admins` می‌یابد و سپس آمار، حداکثر ۵۰ سفارش، پلن‌ها یا جست‌وجوی یک Telegram ID را با client ادمین می‌خواند. ابزار تأیید پرداخت از این پنل نیست؛ تأیید در ربات انجام می‌شود.
 - [`telegram_webapp_auth.ts`](./supabase/functions/_shared/telegram_webapp_auth.ts#L37): HMAC Telegram را با Bot token بررسی می‌کند؛ hash تکراری/نامعتبر رد می‌شود، زمان داده حداکثر یک ساعت عمر و ۳۰ ثانیه انحراف آینده دارد و مقایسهٔ hash با تابع زمان‌ثابت انجام می‌شود.
@@ -247,9 +247,9 @@ SUPABASE_PUBLISHABLE_KEY=<NEW_PROJECT_PUBLISHABLE_KEY>
 - همان webhook: عکس درخواست ویرایش فقط به صورت `file_id` تلگرام و توضیح در DB نگه‌داری می‌شود؛ عکس به فایل Storage پروژه کپی نمی‌شود، اما همچنان در Telegram وجود دارد و مدیران آن را از ربات می‌گیرند.
 - [`code_crypto.ts`](./supabase/functions/telegram-webhook/code_crypto.ts): کد `xs` تصادفی می‌سازد و payload تحویل را با AES-GCM، nonce دوازده‌بایتی و `orderId` به‌عنوان دادهٔ وابسته رمز می‌کند. `TELEGRAM_CODE_ENCRYPTION_KEY` باید Base64 معتبرِ ۳۲ بایت باشد. در صورت چرخش کلید، سفارش‌هایی که کدشان pending است ابتدا تعیین تکلیف شوند.
 - [`validation.ts`](./supabase/functions/telegram-webhook/validation.ts): مقایسهٔ secret، اعتبارسنجی update و payload شروع را انجام می‌دهد؛ ورودی start محدود به ۶۴ نویسه است.
-- [`telegram-entrypoint-setup/index.ts`](./supabase/functions/telegram-entrypoint-setup/index.ts#L36): `TELEGRAM_BOT_TOKEN`، `TELEGRAM_WEBHOOK_SECRET` و `SUPABASE_URL` را لازم دارد؛ webhook و منوی چت را روی URL ثابت GitHub Pages می‌گذارد. پیش از اجرا، مجوز endpoint و مقصد دقیق را بررسی کنید.
+- [`telegram-entrypoint-setup/index.ts`](./supabase/functions/telegram-entrypoint-setup/index.ts): `TELEGRAM_BOT_TOKEN`، `TELEGRAM_WEBHOOK_SECRET` و `SUPABASE_URL` را لازم دارد؛ علاوه بر آن `initData` را اعتبارسنجی و شناسهٔ مدیر فعال را بررسی می‌کند. webhook و منوی چت را روی URL فعلی GitHub Pages می‌گذارد؛ URL باید پیش از اجرا با مقصد نهایی یکی شود.
 - [`miniapp/index.ts`](./supabase/functions/miniapp/index.ts#L88): یک HTML جایگزین/قدیمی را در bucket عمومی `telegram-miniapp` ایجاد یا بارگذاری می‌کند و سپس به GitHub Pages هدایت می‌کند؛ برای انتقال، تعیین کنید این endpoint لازم است یا محتوای Mini App صرفاً از Pages ارائه می‌شود.
-- [`supabase/config.jsonc`](./supabase/config.jsonc): `verify_jwt=false` برای `verify-subscription`، `miniapp`، `admin-dashboard` و `telegram-webhook` تنظیم شده؛ `telegram-entrypoint-setup` در تغییر فعلی `true` است. این تنظیمات محلی هستند؛ پیکربندی deploy واقعی باید جداگانه بررسی شود. `telegram-webhook` علاوه بر تنظیم gateway، secret Telegram را در کد بررسی می‌کند.
+- [`supabase/config.jsonc`](./supabase/config.jsonc): `verify_jwt=false` برای functionهای publishable و webhook تنظیم شده است؛ handler راه‌اندازی، API key عمومی، امضای Telegram و مدیر فعال را بررسی می‌کند. این تنظیمات محلی هستند؛ پیکربندی deploy واقعی باید جداگانه بررسی شود. `telegram-webhook` علاوه بر تنظیم gateway، secret Telegram را در کد بررسی می‌کند.
 
 ### دیتابیس و migrationها
 
@@ -278,7 +278,7 @@ SUPABASE_PUBLISHABLE_KEY=<NEW_PROJECT_PUBLISHABLE_KEY>
 
 - [ ] تصمیم بگیرید انتقال فقط کد است یا دادهٔ عملیاتی و سفارش‌های باز نیز باید منتقل شوند؛ دامنهٔ دادهٔ شخصی را محدود کنید.
 - [ ] مخزن مقصد را بسازید و دسترسی آن را تعیین کنید؛ `.env`، `.subscription-codes.txt`، local.properties، خروجی build و credentialها را وارد Git نکنید.
-- [ ] دو فایل MCP را به JSON معتبر تبدیل کنید؛ project ref مقصد و کمترین feature/permission لازم را انتخاب کنید. تنظیم دسترسی MCP را قبل از استفاده با OAuth مجدداً تأیید کنید.
+- [ ] Project Ref داخل دو فایل MCP را با مقصد نهایی تطبیق دهید و دسترسی MCP را پیش از استفاده با OAuth مجدداً تأیید کنید.
 - [ ] پروژهٔ Supabase مقصد را بسازید؛ تفاوت نام کلیدهای قدیمی/جدید را بررسی کنید، اما هیچ کلید privileged را در frontend یا Android قرار ندهید.
 - [ ] schema/migrationها را روی محیط مقصد با برنامهٔ بازگشت و بررسی version اجرا کنید؛ migration و seed را روی production بدون backup/موافقت اجرا نکنید.
 - [ ] دادهٔ مدیر فعال، تنظیم پرداخت، کدهای قابل فروش و سیاست مهاجرت سفارش‌های باز را به صورت امن وارد کنید؛ تست‌های دیتابیس را روی محیط آزمایشی اجرا کنید.
@@ -288,7 +288,7 @@ SUPABASE_PUBLISHABLE_KEY=<NEW_PROJECT_PUBLISHABLE_KEY>
 
 - [ ] Bot token را از BotFather مقصد بگیرید و فقط در Supabase Secrets قرار دهید؛ token قبلی را در صورت افشا revoke کنید.
 - [ ] webhook secret تازه و منطبق با قاعدهٔ Telegram بسازید؛ webhook URL را از پروژهٔ Supabase مقصد بگیرید.
-- [ ] سطح دسترسی `telegram-entrypoint-setup` را به مدیر مجاز محدود کنید؛ صرف JWT معتبر را معادل مدیر ندانید. تغییر محلی این تابع هر بار webhook/menu فعال را بازنویسی می‌کند.
+- [ ] شناسهٔ عددی مدیر را در `telegram_admins` ثبت کنید و بررسی `initData`/مدیر فعال را روی مقصد آزمایش کنید. تغییر تابع هر بار webhook/menu فعال را بازنویسی می‌کند.
 - [ ] URL GitHub Pages مقصد و نام ربات جدید را در تمام نقاط hardcodeشده جست‌وجو و هماهنگ کنید؛ سپس تنظیم Pages و مسیر base نسبی را روی دامنهٔ واقعی آزمایش کنید.
 - [ ] GitHub Secrets لازم برای build/deploy را بسازید؛ publishable key مجاز است عمومی شود، اما Secret Supabase، Telegram و GitHub token نباید وارد bundle شوند.
 - [ ] Mini App را از داخل Telegram واقعی باز کنید؛ `initData`، مدیر مجاز، درخواست dashboard، مسیرهای ربات و webhook را روی محیط staging بررسی کنید.

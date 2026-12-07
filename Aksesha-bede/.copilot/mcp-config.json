@@ -1,7 +1,8 @@
 {
-            "mcpServers": {
-                      "supabase": {
-                                      "type": "http",
-                                                            "url": "https://mcp.supabase.com/mcp?project_ref=lertbxnagpraijwhbfii&features=docs%2Caccount%2Cdatabase%2Cdebugging%2Cdevelopment%2Cfunctions%2Cfeedback%2Cnotebooks%2Cbranching%2Cstorage"
-                                                             
+  "mcpServers": {
+    "supabase": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp?project_ref=vsptkwbenpkyiolasvlm&features=docs%2Cdatabase%2Cdebugging%2Cdevelopment%2Cfunctions%2Cstorage"
+    }
+  }
 }

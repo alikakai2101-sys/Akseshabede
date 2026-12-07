@@ -76,7 +76,7 @@ const html = `<!doctype html>
         const route = button.getAttribute("data-route");
         if (!route) return;
         app?.HapticFeedback?.impactOccurred("light");
-        const url = "https://t.me/Axseshbot?start=" + encodeURIComponent(route);
+        const url = "https://t.me/Akseshabedebot?start=" + encodeURIComponent(route);
         if (app) app.openTelegramLink(url);
         else window.open(url, "_blank", "noopener,noreferrer");
       });
@@ -151,7 +151,7 @@ const handler = withSupabase(
     }
 
     return Response.redirect(
-      "https://alikakaii194-rgb.github.io/Aksesha-bede/",
+      "https://alikakaii2101-sys.github.io/Akseshabede/",
       302,
     );
   },

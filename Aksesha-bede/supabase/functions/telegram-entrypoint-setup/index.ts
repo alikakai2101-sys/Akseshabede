@@ -1,4 +1,5 @@
 import { type SupabaseContext, withSupabase } from "npm:@supabase/server@1";
+import { verifyTelegramWebAppData } from "../_shared/telegram_webapp_auth.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -9,6 +10,10 @@ function asRecord(value: unknown): JsonRecord | null {
     return null;
   }
   return value as JsonRecord;
+}
+
+function errorResponse(status: number, message: string): Response {
+  return Response.json({ error: message }, { status });
 }
 
 async function telegramRequest(
@@ -39,7 +44,11 @@ async function setup(context: SupabaseContext): Promise<Response> {
   const projectUrl = Deno.env.get("SUPABASE_URL");
   if (!token || !secret || !projectUrl) {
     console.error("Telegram setup secrets are not configured.");
-    return Response.json({ ok: false }, { status: 503 });
+    return errorResponse(503, "تنظیمات راه‌اندازی ربات کامل نیست.");
+  }
+  if (!/^[A-Za-z0-9_-]{1,256}$/.test(secret)) {
+    console.error("Telegram webhook secret has an invalid format.");
+    return errorResponse(503, "Secret وبهوک قالب معتبری ندارد.");
   }
 
   const baseUrl = projectUrl.replace(/\/$/, "");
@@ -47,7 +56,7 @@ async function setup(context: SupabaseContext): Promise<Response> {
   const bot = asRecord(await telegramRequest(token, "getMe"));
   if (typeof bot?.username !== "string") {
     console.error("Telegram getMe did not return a bot username.");
-    return Response.json({ ok: false }, { status: 502 });
+    return errorResponse(502, "تلگرام نام ربات را برنگرداند.");
   }
 
   await telegramRequest(token, "setWebhook", {
@@ -61,7 +70,7 @@ async function setup(context: SupabaseContext): Promise<Response> {
     menu_button: {
       type: "web_app",
       text: "عکسش بده",
-      web_app: { url: "https://alikakaii194-rgb.github.io/Aksesha-bede/" },
+      web_app: { url: "https://alikakaii2101-sys.github.io/Akseshabede/" },
     },
   });
 
@@ -83,7 +92,7 @@ async function setup(context: SupabaseContext): Promise<Response> {
     );
   if (saveError) {
     console.error("Telegram setup marker save failed:", saveError.message);
-    return Response.json({ ok: false }, { status: 503 });
+    return errorResponse(503, "ثبت وضعیت راه‌اندازی انجام نشد.");
   }
 
   return Response.json({
@@ -97,7 +106,7 @@ async function setup(context: SupabaseContext): Promise<Response> {
 
 export default {
   fetch: withSupabase(
-    { auth: "none", cors: "disabled" },
+    { auth: "publishable" },
     async (request, context) => {
       if (request.method !== "POST") {
         return new Response("Method not allowed", {
@@ -105,6 +114,48 @@ export default {
           headers: { Allow: "POST" },
         });
       }
+
+      const body = await request.text();
+      if (body.length > 10_000) {
+        return errorResponse(413, "درخواست بیش از اندازه بزرگ است.");
+      }
+
+      let payload: unknown;
+      try {
+        payload = JSON.parse(body);
+      } catch {
+        return errorResponse(400, "درخواست معتبر نیست.");
+      }
+      const record = asRecord(payload);
+      if (!record || typeof record.initData !== "string") {
+        return errorResponse(400, "اطلاعات ورود تلگرام ارسال نشده است.");
+      }
+
+      const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
+      if (!botToken) {
+        console.error("Telegram setup authentication is not configured.");
+        return errorResponse(503, "احراز هویت راه‌اندازی ربات پیکربندی نشده است.");
+      }
+
+      const telegramUser = await verifyTelegramWebAppData(record.initData, botToken);
+      if (!telegramUser) {
+        return errorResponse(401, "ورود تلگرام معتبر یا تازه نیست.");
+      }
+
+      const { data: admin, error: adminError } = await context.supabaseAdmin
+        .from("telegram_admins")
+        .select("telegram_id")
+        .eq("telegram_id", telegramUser.id)
+        .eq("is_active", true)
+        .maybeSingle();
+      if (adminError) {
+        console.error("Telegram setup admin lookup failed:", adminError.message);
+        return errorResponse(503, "بررسی دسترسی مدیر انجام نشد.");
+      }
+      if (!admin) {
+        return errorResponse(403, "این عملیات فقط برای مدیران فعال مجاز است.");
+      }
+
       return await setup(context);
     },
   ),
